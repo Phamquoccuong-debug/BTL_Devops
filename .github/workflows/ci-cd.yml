@@ -1,0 +1,139 @@
+
+name: VIMARU News Portal CI-CD
+
+on:
+  push:
+    branches: [main, branchTA]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Build and Test
+    runs-on: ubuntu-latest
+
+    env:
+      JWT_SECRET: ci-test-secret-not-for-production
+      ADMIN_PASSWORD: ci-test-password
+      JWT_EXPIRES_IN: 2h
+      VITE_API_BASE_URL: http://localhost:4000/api
+      VITE_AUTH_BASE_URL: http://localhost:5000/api
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v5
+
+      - name: Check Docker
+        run: |
+          docker --version
+          docker compose version
+
+      - name: Validate Docker Compose
+        run: docker compose config -q
+
+      - name: Build Docker images
+        run: docker compose build
+
+      - name: Start containers
+        run: docker compose up -d --wait --wait-timeout 120
+
+      - name: Test backend
+        run: curl -fsS http://localhost:4000/api/health
+
+      - name: Test auth-service
+        run: curl -fsS http://localhost:5000/api/health
+
+      - name: Test frontend
+        run: curl -fsS http://localhost:3000/
+
+      - name: Test news API
+        run: curl -fsS http://localhost:4000/api/news
+
+      - name: Show container status
+        if: always()
+        run: docker compose ps
+
+      - name: Show logs
+        if: always()
+        run: docker compose logs --no-color
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down
+
+  cd:
+    name: Deploy to VPS
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: vimaru-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy application
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -i ~/.ssh/deploy_key \
+            "$VPS_USER@$VPS_HOST" \
+            bash -s -- "$GITHUB_SHA" <<'EOF'
+
+          set -e
+
+          cd /opt/vimaru-news
+
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "ERROR: Working tree is not clean"
+            exit 1
+          fi
+
+          git fetch origin main
+
+          if [ "$(git rev-parse origin/main)" != "$1" ]; then
+            echo "Skipping outdated deployment"
+            exit 0
+          fi
+
+          git checkout --detach "$1"
+
+          docker compose config -q
+
+          docker compose --parallel 1 build
+
+          docker compose up -d --wait --wait-timeout 120
+
+          docker compose ps
+
+          curl -fsS https://btldevops.duckdns.org/api/health
+
+          echo "DEPLOY SUCCESS"
+
+          EOF
+
+      - name: Check public website
+        run: |
+          curl -fsS https://btldevops.duckdns.org/
+          curl -fsS https://btldevops.duckdns.org/api/health

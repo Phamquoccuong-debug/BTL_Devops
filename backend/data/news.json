@@ -2,7 +2,7 @@
   "news": [
     {
       "id": 1,
-      "title": "Trường Đại học Hàng hải Việt Nam khai giảng năm học mới 2026-2027",
+      "title": "Trường Đại học Hàng hải Việt Nam khai giảng năm học mới 2027-2028",
       "summary": "Sáng ngày 05/09/2026, Trường Đại học Hàng hải Việt Nam đã tổ chức lễ khai giảng năm học mới, chào đón hàng nghìn tân sinh viên các khoa, viện đào tạo.",
       "content": "Sáng ngày 05/09/2026, tại cơ sở chính số 484 Lạch Tray, Lê Chân, Hải Phòng, Trường Đại học Hàng hải Việt Nam đã long trọng tổ chức Lễ khai giảng năm học 2026-2027. Buổi lễ có sự tham dự của Ban Giám hiệu nhà trường, đại diện các khoa/viện đào tạo cùng đông đảo tân sinh viên. Phát biểu khai giảng, đại diện Ban Giám hiệu nhấn mạnh định hướng phát triển nhà trường thành trung tâm đào tạo chất lượng cao về kinh tế biển và giao thông vận tải, đạt trình độ khu vực và thế giới.",
       "thumbnail": "/images/news/khai-giang-2026.jpg",
@@ -39,6 +39,16 @@
       "author": "Phòng Hợp tác Quốc tế",
       "publishedAt": "2026-06-02T10:15:00+07:00",
       "category": "Hợp tác quốc tế"
+    },
+    {
+      "id": 5,
+      "title": "ĐHHH_VN",
+      "summary": "svk64",
+      "content": "test bai devops",
+      "thumbnail": "",
+      "author": "me",
+      "category": "study",
+      "publishedAt": "2026-12-26T16:37:39.101Z"
     }
   ]
 }
